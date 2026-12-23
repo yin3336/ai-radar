@@ -31,11 +31,12 @@ def github_search(keyword):
         f'{keyword} created:>{(datetime.now(timezone.utc)-timedelta(days=7)).date()}'
     )
     url = f"https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page=5"
-    req = urllib.request.Request(
-        url,
-        headers={"Accept": "application/vnd.github+json",
-                 "User-Agent": "ai-radar"}
-    )
+    headers = {"Accept": "application/vnd.github+json",
+               "User-Agent": "ai-radar"}
+    github_token = os.environ.get("GITHUB_TOKEN")
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read())
 
