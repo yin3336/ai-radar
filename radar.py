@@ -40,6 +40,28 @@ def github_search(keyword):
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read())
 
+def translate_to_chinese(text):
+    if not text:
+        return "暂无简介"
+    # Already contains Chinese characters: keep as is
+    if any("\u4e00" <= ch <= "\u9fff" for ch in text):
+        return text
+    try:
+        url = "https://edge.microsoft.com/translate/translatetext?from=en&to=zh-Hans"
+        data = json.dumps([text]).encode()
+        req = urllib.request.Request(
+            url, data=data,
+            headers={"User-Agent": "Mozilla/5.0",
+                     "Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=20) as r:
+            result = json.loads(r.read())
+        translated = result[0]["translations"][0]["text"]
+        return translated or text
+    except Exception as e:
+        print(f"Translate failed: {e}")
+        return text
+
 def send_telegram(text):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     data = urllib.parse.urlencode({
@@ -80,7 +102,7 @@ def main():
             "🚀 AI Radar 发现新项目\n\n"
             f"📦 {repo['full_name']}\n"
             f"⭐ Stars: {repo['stargazers_count']}\n"
-            f"📝 {repo['description'] or '暂无简介'}\n\n"
+            f"📝 {translate_to_chinese(repo['description'])}\n\n"
             f"🔗 {repo['html_url']}"
         )
         send_telegram(message)
